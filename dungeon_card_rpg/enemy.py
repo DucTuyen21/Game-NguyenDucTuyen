@@ -2,11 +2,11 @@ import random
 from card import create_enemy_deck
 
 class Enemy:
-    def __init__(self, name, hp, is_boss=False):
+    def __init__(self, name, hp, is_boss=False, max_mana=None):
         self.name = name
         self.hp = hp
         self.max_hp = hp
-        self.mana = 10 if is_boss else 5
+        self.mana = max_mana if max_mana else (10 if is_boss else random.randint(10, 15))
         self.max_mana = self.mana
         self.armor = 0
         self.is_boss = is_boss
@@ -29,7 +29,7 @@ class Enemy:
         if card and self.mana >= card.cost:
             notifications = self.use_card(card, target, [target])
             return notifications if notifications else []
-        return [f"{self.name} bỏ qua lượt."]
+        return [f"{self.name} skipped turn."]
 
     def choose_card(self, target, difficulty):
         if not self.hand:
@@ -66,36 +66,36 @@ class Enemy:
         if card.effect == "attack":
             actual_damage = max(0, card.value - target.armor)
             target.hp -= actual_damage
-            return [f"{self.name} sử dụng {card.name}, gây {actual_damage} sát thương!"]
+            return [f"{self.name} used {card.name}, dealing {actual_damage} damage!"]
         elif card.effect == "attack_all":
             for t in targets:
                 actual_damage = max(0, card.value - t.armor)
                 t.hp -= actual_damage
-            return [f"{self.name} sử dụng {card.name}, gây {actual_damage} sát thương cho tất cả!"]
+            return [f"{self.name} used {card.name}, dealing {actual_damage} damage to all!"]
         elif card.effect == "defend":
             self.armor += card.value
-            return [f"{self.name} sử dụng {card.name}, tăng {card.value} giáp!"]
+            return [f"{self.name} used {card.name}, gaining {card.value} armor!"]
         elif card.effect == "heal":
             self.hp = min(self.max_hp, self.hp + card.value)
-            return [f"{self.name} sử dụng {card.name}, hồi {card.value} máu!"]
+            return [f"{self.name} used {card.name}, restoring {card.value} HP!"]
         elif card.effect == "burn":
             actual_damage = max(0, card.value - target.armor)
             target.hp -= actual_damage
             target.status_effects["burn"] = [2, 2]
-            return [f"{self.name} sử dụng {card.name}, gây {actual_damage} sát thương + cháy!"]
+            return [f"{self.name} used {card.name}, dealing {actual_damage} damage + burn!"]
         elif card.effect == "poison":
             target.status_effects["poison"] = [card.value, 3]
-            return [f"{self.name} sử dụng {card.name}, gây độc!"]
+            return [f"{self.name} used {card.name}, applying poison!"]
         elif card.effect == "draw":
             self.draw_card(card.value)
-            return [f"{self.name} sử dụng {card.name}, rút {card.value} thẻ!"]
+            return [f"{self.name} used {card.name}, drawing {card.value} cards!"]
         elif card.effect == "mana":
             self.max_mana += card.value
             self.mana += card.value
-            return [f"{self.name} sử dụng {card.name}, tăng {card.value} mana tối đa!"]
+            return [f"{self.name} used {card.name}, increasing max mana by {card.value}!"]
         elif card.effect == "weaken":
             target.status_effects["weaken"] = [card.value, 2]
-            return [f"{self.name} sử dụng {card.name}, giảm sát thương kẻ thù!"]
+            return [f"{self.name} used {card.name}, reducing enemy damage!"]
         self.hand.remove(card)
         return []
 
@@ -104,10 +104,10 @@ class Enemy:
         for effect, (value, turns) in list(self.status_effects.items()):
             if effect == "burn":
                 self.hp -= value
-                notifications.append(f"{self.name} chịu {value} sát thương từ cháy!")
+                notifications.append(f"{self.name} took {value} damage from burn!")
             elif effect == "poison":
                 self.hp -= value
-                notifications.append(f"{self.name} chịu {value} sát thương từ độc!")
+                notifications.append(f"{self.name} took {value} damage from poison!")
             self.status_effects[effect][1] -= 1
             if self.status_effects[effect][1] <= 0:
                 del self.status_effects[effect]

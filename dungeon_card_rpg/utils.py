@@ -1,34 +1,42 @@
 import pygame
-import os
 
-def draw_text(screen, text, x, y, color, size=20):
-    font = pygame.font.SysFont("arial", size)
+def draw_text(surface, text, x, y, color, size=30, font_name="Arial", center=False):
+    font = pygame.font.SysFont(font_name, size)
     text_surface = font.render(text, True, color)
-    screen.blit(text_surface, (x, y))
+    text_rect = text_surface.get_rect()
+    if center:
+        text_rect.center = (x, y)
+    else:
+        text_rect.topleft = (x, y)
+    surface.blit(text_surface, text_rect)
 
-def draw_rect(screen, x, y, width, height, color, border):
-    pygame.draw.rect(screen, color, pygame.Rect(x, y, width, height), border)
+def draw_button(surface, text, rect, color):
+    pygame.draw.rect(surface, color, rect)
+    draw_text(surface, text, rect.centerx, rect.centery, (255, 255, 255), size=20, center=True)
 
-def draw_button(screen, text, rect, color):
-    pygame.draw.rect(screen, color, rect)
-    draw_text(screen, text, rect.x + 10, rect.y + 10, (0, 0, 0))
+def draw_slider(surface, rect, value):
+    pygame.draw.rect(surface, (100, 100, 100), rect)
+    fill_width = int(rect.width * value)
+    pygame.draw.rect(surface, (139, 69, 19), (rect.x, rect.y, fill_width, rect.height))
 
-def draw_slider(screen, rect, value):
-    # Vẽ thanh nền
-    pygame.draw.rect(screen, (100, 100, 100), rect)
-    # Vẽ phần đã lấp đầy
-    filled_width = int(rect.width * value)
-    pygame.draw.rect(screen, (0, 255, 0), (rect.x, rect.y, filled_width, rect.height))
-    # Vẽ con trượt
-    knob_x = rect.x + filled_width - 10
-    knob_rect = pygame.Rect(knob_x, rect.y - 5, 20, rect.height + 10)
-    pygame.draw.rect(screen, (255, 255, 255), knob_rect)
-
-def draw_image(screen, image_path, x, y, width, height):
+def draw_image(surface, image_path, x, y, width, height, brightness=1.0):
     try:
-        image = pygame.image.load(os.path.join("assets", image_path))
+        image = pygame.image.load(image_path).convert_alpha()
         image = pygame.transform.scale(image, (width, height))
-        screen.blit(image, (x, y))
+        # Apply brightness (simple multiplication, adjust as needed)
+        if brightness != 1.0:
+            image_array = pygame.surfarray.array3d(image)
+            image_array = (image_array * brightness).clip(0, 255).astype(pygame.surfarray.get_array_type(image))
+            image = pygame.surfarray.make_surface(image_array)
+        surface.blit(image, (x, y))
     except:
-        pygame.draw.rect(screen, (100, 100, 100), pygame.Rect(x, y, width, height))
-        draw_text(screen, image_path.split('.')[0], x + 10, y + 10, (255, 255, 255))
+        pygame.draw.rect(surface, (128, 128, 128), (x, y, width, height))  # Gray fallback
+
+def draw_rect(surface, x, y, width, height, color, border_thickness=0):
+    rect = pygame.Rect(x, y, width, height)
+    s = pygame.Surface((width, height), pygame.SRCALPHA)
+    if border_thickness > 0:
+        pygame.draw.rect(s, color, (0, 0, width, height), border_thickness)  # Vẽ viền
+    else:
+        pygame.draw.rect(s, color, (0, 0, width, height))  # Vẽ hình đầy đủ
+    surface.blit(s, rect)
